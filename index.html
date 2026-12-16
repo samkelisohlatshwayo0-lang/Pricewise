@@ -98,4 +98,10 @@ function render(){
   <button class="add" onclick="addCart(${idx})">+ Add to Cart — R ${x.pr}</button>
   </div></div>`}).join(""):"<p style='text-align:center'>No products found</p>";
 }
-</script></body></html>
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body></html>
