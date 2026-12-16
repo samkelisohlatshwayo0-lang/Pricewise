@@ -18,6 +18,11 @@ body{font-family:Arial;margin:0;background:#f2f2f2;padding-bottom:70px}
 .displaySize span{font-size:12px;opacity:.9}
 .displaySize button{padding:6px 12px;border-radius:20px;border:2px solid white;background:transparent;color:white;font-weight:bold;font-size:12px;cursor:pointer}
 .displaySize button.active{background:white;color:#111}
+/* === NEW: SPECIAL BANNER === */
+.banner{background:linear-gradient(90deg,#e60000,#ff6a00);color:white;margin:12px;border-radius:16px;padding:16px;text-align:center}
+.banner h2{margin:0;font-size:22px}.banner p{margin:4px 0 8px;font-size:13px}
+.banner button{background:white;color:#e60000;border:none;padding:9px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+.banner button.active{background:#111;color:white}
 .search{padding:12px}
 input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin-bottom:8px;font-size:16px;box-sizing:border-box}
 .cat{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px}
@@ -46,6 +51,8 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 .save{color:var(--main);font-weight:bold;font-size:11px;background:#ffe6e6;padding:2px 6px;border-radius:10px;margin-left:4px}
 </style></head><body>
 <div class="header"><h1>🛒 PriceWise</h1><p>Shop smart. Save more.</p><p style="font-size:12px">All Areas • South Africa</p><div class="themes"><button style="background:#e60000" onclick="setTheme('#e60000','#111')" title="Red"></button><button style="background:#007bff" onclick="setTheme('#007bff','#111')" title="Blue"></button><button style="background:#00a651" onclick="setTheme('#00a651','#111')" title="Green"></button><button style="background:#7b2ff7" onclick="setTheme('#7b2ff7','#111')" title="Purple"></button><button style="background:#ff6a00" onclick="setTheme('#ff6a00','#111')" title="Orange"></button><button style="background:#111" onclick="setTheme('#111','#111')" title="Black"></button></div><p style="font-size:11px;opacity:.8">Tap a colour to change theme</p><div class="displaySize"><span>Display Size:</span><button id="dsSmall" onclick="setDisplaySize(0.85,this)">Small</button><button id="dsMed" class="active" onclick="setDisplaySize(1,this)">Medium</button><button id="dsLarge" onclick="setDisplaySize(1.2,this)">Large</button></div></div>
+<!-- === NEW: SPECIAL BANNER === -->
+<div class="banner"><h2>🔥 THIS WEEK: SAVE BIG!</h2><p>Specials at Shoprite, Boxer & Spar — Updated Today!</p><button id="bannerBtn" onclick="toggleBannerSpecials()">View All Specials →</button></div>
 <div class="search"><input id="q" placeholder="Search product, shop, area..." oninput="render()">
 <select id="area" onchange="render()"><option value="">All Areas</option></select></div>
 <div class="cat" id="cats"></div>
@@ -64,6 +71,9 @@ function cap(s){s=(s||"").trim();return s? s.charAt(0).toUpperCase()+s.slice(1):
 function fixImg(u){u=(u||"").trim().replace(/"/g,"").replace(/\r/g,""); if(!u) return ""; if(u.includes("share.google")) return ""; let m=u.match(/\/d\/([^\/]+)/); if(m) return "https://drive.google.com/uc?export=view&id="+m[1]; if(u.includes("id=")){let id=u.split("id=")[1].split("&")[0]; return "https://drive.google.com/uc?export=view&id="+id;} return u;}
 function zoom(src){if(!src) return;document.getElementById("zoomImg").src=src;document.getElementById("zoom").style.display="flex";}
 let data=[], selCat="All", cart=JSON.parse(localStorage.getItem("pw_cart")||"[]");
+// === NEW: Banner specials filter ===
+let onlySpecial=false;
+function toggleBannerSpecials(){onlySpecial=!onlySpecial;let b=document.getElementById("bannerBtn");b.innerText=onlySpecial?"Show All Products →":"View All Specials →";b.classList.toggle("active",onlySpecial);render();}
 function saveCart(){localStorage.setItem("pw_cart",JSON.stringify(cart));updateBar();}
 function updateBar(){let n=cart.reduce((a,b)=>a+b.qty,0),t=cart.reduce((a,b)=>a+b.qty*parseFloat(b.pr||0),0);document.getElementById("cartInfo").innerText="🛒 "+n+" items • Total: R "+t.toFixed(2);}
 function addCart(i){let p=data[i];let f=cart.find(x=>x.p==p.p&&x.s==p.s);if(f)f.qty++;else cart.push({p:p.p,pr:p.pr,s:p.s,img:p.img,w:p.w,qty:1});saveCart();let t=document.getElementById("toast");t.innerText="✅ "+p.p+" added to cart!";t.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>{t.style.display="none";},1500);}
@@ -97,6 +107,8 @@ function setCat(c,el){selCat=c;document.querySelectorAll(".cat button").forEach(
 function render(){
   let q=document.getElementById("q").value.toLowerCase(), ar=document.getElementById("area").value;
   let f=data.filter(x=>(!ar||x.a==ar)&&(selCat=="All"||x.cat==selCat)&&(x.p+x.s+x.a+x.cat).toLowerCase().includes(q));
+  // === NEW: If banner button ON, show only specials ===
+  if(onlySpecial) f=f.filter(x=>x.spec||x.orig);
   document.getElementById("list").innerHTML=f.length?f.map(x=>{let idx=data.indexOf(x);let save=x.orig&&parseFloat(x.orig)>parseFloat(x.pr)?(parseFloat(x.orig)-parseFloat(x.pr)).toFixed(2):"";return `
   <div class="card">${x.spec||x.orig?`<div class="badge">SPECIAL</div>`:""}${x.img?`<img class="main" src="${x.img}" onclick="zoom('${x.img}')" onerror="this.style.display='none'">`:`<div style="height:120px;background:#ffe6e6;color:#e60000;display:flex;align-items:center;justify-content:center;font-size:45px">🛒</div>`}
   <div class="info"><div style="font-size:11px;color:#888">${x.cat} • ${x.a}</div>
