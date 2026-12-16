@@ -1,0 +1,9 @@
+{
+  "name": "PriceWise",
+  "short_name": "PriceWise",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [{"src": "data:image/svg+xml,[STRIPPED]","sizes": "512x512","type": "image/svg+xml"}]
+}

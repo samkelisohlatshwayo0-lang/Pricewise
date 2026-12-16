@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PriceWise</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--main:#e60000}
+body{font-family:Arial;margin:0;background:#f2f2f2;padding-bottom:80px}
+.header{background:#111;color:white;padding:20px;text-align:center;position:sticky;top:0;z-index:10}
+.header h1{margin:0;font-size:38px}
+.header p{margin:5px}
+.card{background:white;margin:12px;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.card img{width:100%;height:220px;object-fit:cover;background:#ddd}
+.info{padding:12px}.price{color:var(--main);font-weight:bold;font-size:26px}
+.old{color:#888;text-decoration:line-through;font-size:14px;margin-left:8px}
+.badge{background:var(--main);color:white;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:bold}
+.add{width:100%;margin-top:10px;padding:13px;border:none;border-radius:10px;background:var(--main);color:white;font-weight:bold;font-size:16px}
+input,select{width:calc(100% - 24px);padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 12px;box-sizing:border-box}
+.cartbar{position:fixed;bottom:0;left:0;right:0;background:#111;color:white;padding:14px;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+.viewbtn{background:var(--main);color:white;border:none;padding:10px 16px;border-radius:10px;font-weight:bold}
+.dot{width:38px;height:38px;border-radius:50%;border:3px solid white;display:inline-block;margin:4px;cursor:pointer;box-shadow:0 0 0 1px #ccc}
+</style></head><body>
+<div class="header">
+  <h1>🛒 PriceWise</h1>
+  <p style="font-size:18px">Shop smart. Save more.</p>
+  <p style="font-size:15px">All Areas • South Africa</p>
+  <div>
+    <span class="dot" style="background:#e60000" onclick="setTheme('#e60000')"></span>
+    <span class="dot" style="background:#2563eb" onclick="setTheme('#2563eb')"></span>
+    <span class="dot" style="background:#16a34a" onclick="setTheme('#16a34a')"></span>
+    <span class="dot" style="background:#9333ea" onclick="setTheme('#9333ea')"></span>
+    <span class="dot" style="background:#f97316" onclick="setTheme('#f97316')"></span>
+    <span class="dot" style="background:#111111" onclick="setTheme('#111111')"></span>
+  </div>
+  <p style="font-size:13px;color:#ccc;margin:2px">Tap a colour to change theme</p>
+</div>
+<input id="q" placeholder="Search wors, maize meal, eggs..." oninput="render()">
+<select id="cat" onchange="render()"><option value="">All Categories</option><option value="meat">Meat</option><option value="groceries">Groceries</option></select>
+<div id="list"><p style="text-align:center">Loading prices from your phone...</p></div>
+<div class="cartbar"><span id="cartInfo">🛒 0 items • R 0.00</span><button class="viewbtn" onclick="alert('Total: R '+total.toFixed(2))">View Cart</button></div>
+<script>
+function setTheme(c){document.documentElement.style.setProperty('--main',c);localStorage.setItem('pw_theme',c);}
+let saved = localStorage.getItem('pw_theme'); if(saved) document.documentElement.style.setProperty('--main',saved);
+let SHEET_ID = "1BqZzI7JOy7s6T0sXfimYutYac2NVC8faZzWGgkVrh-o";
+let URL = "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv";
+let products=[], cart=[], total=0;
+function parseCSV(t){
+  let rows=[], row=[], cur="", inQ=false;
+  for(let ch of t){ if(ch=='"') inQ=!inQ; else if(ch==',' && !inQ){row.push(cur);cur="";} else if(ch=='\n' && !inQ){row.push(cur);rows.push(row);row=[];cur="";} else cur+=ch; }
+  if(cur) {row.push(cur);rows.push(row);} return rows;
+}
+async function load(){
+  try{
+    let res = await fetch(URL); let text = await res.text(); let rows = parseCSV(text).slice(1);
+    products = rows.map(c=>{
+      c = c.map(x=>x.trim());
+      return {p:c[0], img:c[1], pr:parseFloat(c[2]), s:c[3], area:c[4], cat:c[6], loc:c[7], desc:c[8], special:c[10], perkg:c[12], orig:parseFloat(c[13])};
+    }).filter(x=>x.p);
+    render();
+  }catch(e){ document.getElementById("list").innerHTML="<p style='text-align:center'>Check Sheet = Anyone with link can view</p>"; }
+}
+function render(){
+  let q=document.getElementById("q").value.toLowerCase();
+  let cat=document.getElementById("cat").value.toLowerCase();
+  let f=products.filter(x=> (x.p.toLowerCase().includes(q) || (x.desc||"").toLowerCase().includes(q)) && (!cat || (x.cat||"").toLowerCase().includes(cat)));
+  document.getElementById("list").innerHTML=f.map((x,i)=>`<div class="card"><img src="${x.img}"><div class="info">${x.special && x.special.toLowerCase().includes("yes")?'<span class="badge">🔥 SPECIAL</span> ':''}<br><b style="font-size:20px">${x.p}</b><br><span style="color:#555">${x.desc||""}</span><br>${x.s} • ${x.loc||x.area} • ${x.cat||""}<div><span class="price">R ${x.pr}</span>${x.orig?'<span class="old">R '+x.orig+'</span>':''}${x.perkg?'<span style="font-size:12px;color:#555"> • R'+x.perkg+'/kg</span>':''}</div><button class="add" onclick="add(${i})">+ Add to Cart</button></div></div>`).join("") || "<p style='text-align:center'>No products found</p>";
+}
+function add(i){cart.push(products[i]);total+=products[i].pr;document.getElementById("cartInfo").innerText="🛒 "+cart.length+" items • R "+total.toFixed(2);alert(products[i].p+" added!");}
+load();
+</script></body></html>
