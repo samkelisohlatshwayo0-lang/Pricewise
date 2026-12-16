@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PriceWise</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e60000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-512.png">
 <style>
 :root{--main:#e60000;--dark:#111}
 body{font-family:Arial;margin:0;background:#f2f2f2;padding-bottom:70px}
@@ -30,67 +36,4 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 .cartItem img{width:60px;height:60px;object-fit:cover;border-radius:10px}
 .qty button{padding:6px 10px;font-weight:bold}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:200}
-#zoom img{max-width:95%;max-height:90%;border-radius:12px}
-#zoom span{position:absolute;top:15px;right:20px;color:white;font-size:35px;cursor:pointer}
-.save{color:var(--main);font-weight:bold;font-size:13px;background:#ffe6e6;padding:3px 8px;border-radius:10px;margin-left:6px}
-</style></head><body>
-<div class="header"><h1>🛒 PriceWise</h1><p>Shop smart. Save more.</p><p style="font-size:12px">All Areas • South Africa</p><div class="themes"><button style="background:#e60000" onclick="setTheme('#e60000','#111')" title="Red"></button><button style="background:#007bff" onclick="setTheme('#007bff','#111')" title="Blue"></button><button style="background:#00a651" onclick="setTheme('#00a651','#111')" title="Green"></button><button style="background:#7b2ff7" onclick="setTheme('#7b2ff7','#111')" title="Purple"></button><button style="background:#ff6a00" onclick="setTheme('#ff6a00','#111')" title="Orange"></button><button style="background:#111" onclick="setTheme('#111','#111')" title="Black"></button></div><p style="font-size:11px;opacity:.8">Tap a colour to change theme</p></div>
-<div class="search"><input id="q" placeholder="Search product, shop, area..." oninput="render()">
-<select id="area" onchange="render()"><option value="">All Areas</option></select></div>
-<div class="cat" id="cats"></div>
-<div id="list">Loading...</div>
-<div class="cartbar" id="cartbar"><span id="cartInfo">🛒 0 items • R 0.00</span><button onclick="openCart()">View Cart</button></div>
-<div id="cartView"><h2>🛒 Your Cart — Calculate Total</h2><p style="color:#666">Add items to see how much you will spend.</p><div id="cartList"></div><h3 id="cartTotal"></h3><button onclick="clearCart()" style="padding:12px;width:100%;background:#eee;border:none;border-radius:10px;font-weight:bold;margin-bottom:8px">Clear Cart</button><button onclick="closeCart()" style="padding:12px;width:100%;background:#111;color:white;border:none;border-radius:10px;font-weight:bold">Continue Shopping</button></div>
-<div id="zoom" onclick="this.style.display='none'"><span>✕</span><img id="zoomImg"></div>
-<script>
-const SHEET="https://docs.google.com/spreadsheets/d/1BqZzI7JOy7s6T0sXfimYutYac2NVC8faZzWGgkVrh-o/export?format=csv";
-function setTheme(main,dark){document.documentElement.style.setProperty('--main',main);document.documentElement.style.setProperty('--dark',dark);localStorage.setItem("pw_theme",main);}
-let savedTheme=localStorage.getItem("pw_theme");if(savedTheme)setTheme(savedTheme,'#111');
-function cap(s){s=(s||"").trim();return s? s.charAt(0).toUpperCase()+s.slice(1):s;}
-function fixImg(u){u=(u||"").trim().replace(/"/g,"").replace(/\r/g,""); if(!u) return ""; if(u.includes("share.google")) return ""; let m=u.match(/\/d\/([^\/]+)/); if(m) return "https://drive.google.com/uc?export=view&id="+m[1]; if(u.includes("id=")){let id=u.split("id=")[1].split("&")[0]; return "https://drive.google.com/uc?export=view&id="+id;} return u;}
-function zoom(src){if(!src) return;document.getElementById("zoomImg").src=src;document.getElementById("zoom").style.display="flex";}
-let data=[], selCat="All", cart=JSON.parse(localStorage.getItem("pw_cart")||"[]");
-function saveCart(){localStorage.setItem("pw_cart",JSON.stringify(cart));updateBar();}
-function updateBar(){let n=cart.reduce((a,b)=>a+b.qty,0),t=cart.reduce((a,b)=>a+b.qty*parseFloat(b.pr||0),0);document.getElementById("cartInfo").innerText="🛒 "+n+" items • Total: R "+t.toFixed(2);}
-function addCart(i){let p=data[i];let f=cart.find(x=>x.p==p.p&&x.s==p.s);if(f)f.qty++;else cart.push({p:p.p,pr:p.pr,s:p.s,img:p.img,w:p.w,qty:1});saveCart();alert(p.p+" added to cart! 🛒");}
-function openCart(){let l=document.getElementById("cartList");let t=cart.reduce((a,b)=>a+b.qty*parseFloat(b.pr||0),0);l.innerHTML=cart.length?cart.map((x,idx)=>`<div class="cartItem"><img src="${x.img||''}" onerror="this.style.display='none'"><div style="flex:1"><b>${x.p}</b><br>${x.s} • R ${x.pr} each</div><div class="qty"><button onclick="chg(${idx},-1)">-</button> ${x.qty} <button onclick="chg(${idx},1)">+</button></div><div><b>R ${(x.qty*parseFloat(x.pr||0)).toFixed(2)}</b><br><a href="#" onclick="del(${idx});return false" style="color:red;font-size:12px">Remove</a></div></div>`).join(""):"<p>Cart is empty - Add something first!</p>";document.getElementById("cartTotal").innerText="TOTAL YOU WILL PAY: R "+t.toFixed(2);document.getElementById("cartView").style.display="block";}
-function closeCart(){document.getElementById("cartView").style.display="none";}
-function chg(i,d){cart[i].qty+=d;if(cart[i].qty<=0)cart.splice(i,1);saveCart();openCart();}
-function del(i){cart.splice(i,1);saveCart();openCart();}
-function clearCart(){cart=[];saveCart();openCart();}
-// === FIXED CSV PARSER - handles commas inside "quotes" ===
-function parseCSV(text){
-  let rows=[], row=[], cur="", inQ=false;
-  for(let i=0;i<text.length;i++){let ch=text[i], nxt=text[i+1];
-    if(ch=='"'){ if(inQ && nxt=='"'){cur+='"'; i++;} else inQ=!inQ; }
-    else if(ch==',' && !inQ){row.push(cur); cur="";}
-    else if((ch=='\n' || ch=='\r') && !inQ){ if(ch=='\n' || (ch=='\r' && nxt!='\n')){row.push(cur); rows.push(row); row=[]; cur="";} }
-    else cur+=ch;
-  }
-  if(cur!="" || row.length){row.push(cur); rows.push(row);}
-  return rows;
-}
-fetch(SHEET).then(r=>r.text()).then(t=>{
-  let all=parseCSV(t);
-  let rows=all.slice(1);
-  data=rows.map(c=>{return {p:cap(c[0]),img:fixImg(c[1]),pr:(c[2]||"").trim(),s:cap(c[3]),a:cap(c[4]),w:(c[5]||"").trim().replace(/[^0-9]/g,""),cat:cap(c[6]||"General"),loc:(c[7]||"").trim(),desc:(c[8]||"").trim(),upd:(c[9]||"").trim(),spec:(c[10]||"").trim(),shopimg:fixImg(c[11]),perkg:(c[12]||"").trim(),orig:(c[13]||"").trim()}}).filter(x=>x.p);
-  let areas=[...new Set(data.map(x=>x.a))].filter(Boolean);
-  document.getElementById("area").innerHTML='<option value="">All Areas ('+data.length+')</option>'+areas.map(a=>'<option>'+a+'</option>').join("");
-  let cats=["All",...new Set(data.map(x=>x.cat))];
-  document.getElementById("cats").innerHTML=cats.map(c=>`<button onclick="setCat('${c}',this)" class="${c=='All'?'active':''}">${c}</button>`).join("");
-  render();updateBar();
-});
-function setCat(c,el){selCat=c;document.querySelectorAll(".cat button").forEach(b=>b.classList.remove("active"));el.classList.add("active");render();}
-function render(){
-  let q=document.getElementById("q").value.toLowerCase(), ar=document.getElementById("area").value;
-  let f=data.filter(x=>(!ar||x.a==ar)&&(selCat=="All"||x.cat==selCat)&&(x.p+x.s+x.a+x.cat).toLowerCase().includes(q));
-  document.getElementById("list").innerHTML=f.length?f.map(x=>{let idx=data.indexOf(x);let save=x.orig&&parseFloat(x.orig)>parseFloat(x.pr)?(parseFloat(x.orig)-parseFloat(x.pr)).toFixed(2):"";return `
-  <div class="card">${x.spec||x.orig?`<div class="badge">SPECIAL</div>`:""}${x.img?`<img class="main" src="${x.img}" onclick="zoom('${x.img}')" onerror="this.style.display='none'">`:`<div style="height:150px;background:#ffe6e6;color:#e60000;display:flex;align-items:center;justify-content:center;font-size:55px">🛒</div>`}
-  <div class="info"><div style="font-size:12px;color:#888">${x.cat} • ${x.a} ${x.upd?`• Updated: ${x.upd}`:""}</div>
-  <b style="font-size:19px">${x.p}</b><div>${x.desc||""}</div>
-  <div class="price">${x.orig?`<span class="oldprice">R ${x.orig}</span>`:""}R ${x.pr} ${save?`<span class="save">SAVE R ${save}</span>`:""} ${x.perkg?`<span class="per">• R${x.perkg} / kg</span>`:""}</div>
-  <div class="shoprow">${x.shopimg?`<img src="${x.shopimg}" onclick="zoom('${x.shopimg}')" onerror="this.style.display='none'">`:"<div style='width:70px;height:70px;border-radius:12px;background:#111;color:white;display:flex;align-items:center;justify-content:center;font-size:28px'>🛒</div>"}<div><b>${x.s}</b><br><span style="font-size:13px;color:#666">${x.loc||x.a}</span><div style="font-size:11px;color:#888">Tap photo to zoom • Updated: ${x.upd||"13 December"}</div></div></div>
-  <button class="add" onclick="addCart(${idx})">+ Add to Cart — R ${x.pr}</button>
-  </div></div>`}).join(""):"<p style='text-align:center'>No products found</p>";
-}
-</script></body></html>
+#zoom img{
