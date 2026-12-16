@@ -13,7 +13,6 @@ body{font-family:Arial;margin:0;background:#f2f2f2;padding-bottom:70px}
 .header{background:var(--dark);color:white;padding:20px;text-align:center;position:sticky;top:0;z-index:10}
 .header h1{margin:0;font-size:32px}.header p{margin:4px 0 0;opacity:.9}
 .settingsBtn{position:absolute;top:15px;right:15px;background:white;color:#111;border:none;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer;font-weight:bold}
-/* === NEW: SETTINGS POPUP === */
 #settingsView{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:150;display:none;align-items:flex-end;justify-content:center}
 .settingsBox{background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;box-sizing:border-box}
 .settingsBox h2{margin:0 0 5px}
@@ -32,17 +31,19 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 .cat{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px}
 .cat button{white-space:nowrap;padding:8px 14px;border-radius:20px;border:1px solid var(--main);background:white;color:var(--main);font-weight:bold}
 .cat button.active{background:var(--main);color:white}
-#list{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px}
-.card{background:white;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1);position:relative;display:flex;flex-direction:column}
-.card img.main{width:100%;height:140px;object-fit:cover;background:#eee;cursor:zoom-in}
-.info{padding:10px;display:flex;flex-direction:column;flex:1}
-.price{color:var(--main);font-weight:bold;font-size:18px}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px}
+/* === PREMIUM: Rounder cards + softer premium shadow === */
+.card{background:white;border-radius:22px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.10);position:relative;display:flex;flex-direction:column;border:1px solid #f0f0f0}
+.card img.main{width:100%;height:150px;object-fit:cover;background:#eee;cursor:zoom-in}
+.info{padding:12px;display:flex;flex-direction:column;flex:1}
+/* === PREMIUM: Price bigger + bolder === */
+.price{color:var(--main);font-weight:900;font-size:23px;letter-spacing:-0.5px;margin-top:4px}
 .oldprice{color:#999;text-decoration:line-through;font-size:13px;margin-right:4px;font-weight:normal}
 .per{color:#666;font-size:11px}
-.badge{position:absolute;top:8px;left:8px;background:var(--main);color:white;padding:4px 8px;border-radius:20px;font-weight:bold;font-size:11px}
-.shoprow{display:flex;align-items:center;gap:8px;margin-top:8px;background:#f8f8f8;padding:8px;border-radius:12px}
-.shoprow img{width:45px;height:45px;border-radius:10px;object-fit:cover;background:#ddd;cursor:zoom-in;border:2px solid var(--main)}
-.add{width:100%;margin-top:auto;padding:10px;border:none;border-radius:10px;background:var(--main);color:white;font-weight:bold;font-size:13px}
+.badge{position:absolute;top:10px;left:10px;background:var(--main);color:white;padding:5px 10px;border-radius:20px;font-weight:bold;font-size:11px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.shoprow{display:flex;align-items:center;gap:8px;margin-top:8px;background:#f8f8f8;padding:8px;border-radius:14px}
+.shoprow img{width:45px;height:45px;border-radius:12px;object-fit:cover;background:#ddd;cursor:zoom-in;border:2px solid var(--main)}
+.add{width:100%;margin-top:auto;padding:11px;border:none;border-radius:12px;background:var(--main);color:white;font-weight:bold;font-size:13px}
 .cartbar{position:fixed;bottom:0;left:0;right:0;background:var(--dark);color:white;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;z-index:50;font-weight:bold}
 .cartbar button{background:var(--main);color:white;border:none;padding:10px 16px;border-radius:10px;font-weight:bold}
 #cartView{position:fixed;inset:0;background:white;z-index:100;display:none;overflow:auto;padding:16px}
@@ -52,11 +53,9 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:200}
 #zoom img{max-width:95%;max-height:90%;border-radius:12px}
 #zoom span{position:absolute;top:15px;right:20px;color:white;font-size:35px;cursor:pointer}
-.save{color:var(--main);font-weight:bold;font-size:11px;background:#ffe6e6;padding:2px 6px;border-radius:10px;margin-left:4px}
+.save{color:var(--main);font-weight:bold;font-size:11px;background:#ffe6e6;padding:3px 7px;border-radius:10px;margin-left:4px}
 </style></head><body>
-<!-- === NEW CLEAN HEADER === -->
 <div class="header"><h1>🛒 PriceWise</h1><p>Shop smart. Save more.</p><p style="font-size:12px">All Areas • South Africa</p><button class="settingsBtn" onclick="openSettings()">⚙️</button></div>
-<!-- === NEW: SETTINGS POPUP (Hidden until you tap ⚙️) === -->
 <div id="settingsView" onclick="if(event.target.id=='settingsView')closeSettings()"><div class="settingsBox"><h2>⚙️ Settings</h2><p style="color:#666;font-size:13px;margin:0">Make PriceWise yours!</p><h3 style="margin:18px 0 5px">🎨 App Colour</h3><p style="font-size:12px;color:#666;margin:0">Tap a colour to change theme</p><div class="themes"><button style="background:#e60000" onclick="setTheme('#e60000','#111')" title="Red"></button><button style="background:#007bff" onclick="setTheme('#007bff','#111')" title="Blue"></button><button style="background:#00a651" onclick="setTheme('#00a651','#111')" title="Green"></button><button style="background:#7b2ff7" onclick="setTheme('#7b2ff7','#111')" title="Purple"></button><button style="background:#ff6a00" onclick="setTheme('#ff6a00','#111')" title="Orange"></button><button style="background:#111" onclick="setTheme('#111','#111')" title="Black"></button></div><h3 style="margin:18px 0 5px">🔍 Display Size</h3><div class="displaySize"><button id="dsSmall" onclick="setDisplaySize(0.85,this)">Small</button><button id="dsMed" class="active" onclick="setDisplaySize(1,this)">Medium</button><button id="dsLarge" onclick="setDisplaySize(1.2,this)">Large</button></div><button class="closeSettings" onclick="closeSettings()">Done ✅</button></div></div>
 <div class="banner"><h2>🔥 THIS WEEK: SAVE BIG!</h2><p>Specials at Shoprite, Boxer & Spar — Updated Today!</p><button id="bannerBtn" onclick="toggleBannerSpecials()">View All Specials →</button></div>
 <div class="search"><input id="q" placeholder="Search product, shop, area..." oninput="render()">
@@ -69,7 +68,6 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 <div id="toast" style="position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:12px 18px;border-radius:25px;font-weight:bold;font-size:14px;z-index:300;display:none;box-shadow:0 4px 15px rgba(0,0,0,.3);white-space:nowrap"></div>
 <script>
 const SHEET="https://docs.google.com/spreadsheets/d/1BqZzI7JOy7s6T0sXfimYutYac2NVC8faZzWGgkVrh-o/export?format=csv";
-// === NEW: Settings open/close ===
 function openSettings(){document.getElementById("settingsView").style.display="flex";}
 function closeSettings(){document.getElementById("settingsView").style.display="none";}
 function setDisplaySize(scale,el){document.body.style.zoom=scale;localStorage.setItem("pw_display",scale);document.querySelectorAll(".displaySize button").forEach(b=>b.classList.remove("active"));if(el)el.classList.add("active");}
