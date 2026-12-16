@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-512.png">
 <style>
-:root{--main:#e60000;--dark:#111}
+:root{--main:#e60000;--dark:#111;--imgH:140px}
 body{font-family:Arial;margin:0;background:#f2f2f2;padding-bottom:70px}
 .header{background:var(--dark);color:white;padding:20px;text-align:center;position:sticky;top:0;z-index:10}
 .header h1{margin:0;font-size:32px}.header p{margin:4px 0 0;opacity:.9}
@@ -20,7 +20,7 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 .cat button{white-space:nowrap;padding:8px 14px;border-radius:20px;border:1px solid var(--main);background:white;color:var(--main);font-weight:bold}
 .cat button.active{background:var(--main);color:white}
 .card{background:white;margin:0 12px 12px;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1);position:relative}
-.card img.main{width:100%;height:220px;object-fit:cover;background:#eee;cursor:zoom-in}
+.card img.main{width:100%;height:var(--imgH);object-fit:cover;background:#eee;cursor:zoom-in}
 .info{padding:12px}
 .price{color:var(--main);font-weight:bold;font-size:24px}
 .oldprice{color:#999;text-decoration:line-through;font-size:16px;margin-right:8px;font-weight:normal}
@@ -39,17 +39,22 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;ma
 #zoom img{max-width:95%;max-height:90%;border-radius:12px}
 #zoom span{position:absolute;top:15px;right:20px;color:white;font-size:35px;cursor:pointer}
 .save{color:var(--main);font-weight:bold;font-size:13px;background:#ffe6e6;padding:3px 8px;border-radius:10px;margin-left:6px}
+.sizebtn{padding:8px 14px;border-radius:20px;border:1px solid var(--main);background:white;color:var(--main);font-weight:bold;cursor:pointer}
+.sizebtn.active{background:var(--main);color:white}
 </style></head><body>
 <div class="header"><h1>🛒 PriceWise</h1><p>Shop smart. Save more.</p><p style="font-size:12px">All Areas • South Africa</p><div class="themes"><button style="background:#e60000" onclick="setTheme('#e60000','#111')" title="Red"></button><button style="background:#007bff" onclick="setTheme('#007bff','#111')" title="Blue"></button><button style="background:#00a651" onclick="setTheme('#00a651','#111')" title="Green"></button><button style="background:#7b2ff7" onclick="setTheme('#7b2ff7','#111')" title="Purple"></button><button style="background:#ff6a00" onclick="setTheme('#ff6a00','#111')" title="Orange"></button><button style="background:#111" onclick="setTheme('#111','#111')" title="Black"></button></div><p style="font-size:11px;opacity:.8">Tap a colour to change theme</p></div>
 <div class="search"><input id="q" placeholder="Search product, shop, area..." oninput="render()">
 <select id="area" onchange="render()"><option value="">All Areas</option></select></div>
 <div class="cat" id="cats"></div>
+<div style="display:flex;gap:8px;justify-content:center;align-items:center;padding:0 12px 10px"><span style="font-size:12px;color:#666;font-weight:bold">Image Size:</span><button class="sizebtn" id="btnSmall" onclick="setImgSize(100,this)">Small</button><button class="sizebtn active" id="btnMed" onclick="setImgSize(140,this)">Medium</button><button class="sizebtn" id="btnLarge" onclick="setImgSize(220,this)">Large</button></div>
 <div id="list">Loading...</div>
 <div class="cartbar" id="cartbar"><span id="cartInfo">🛒 0 items • R 0.00</span><button onclick="openCart()">View Cart</button></div>
 <div id="cartView"><h2>🛒 Your Cart — Calculate Total</h2><p style="color:#666">Add items to see how much you will spend.</p><div id="cartList"></div><h3 id="cartTotal"></h3><button onclick="clearCart()" style="padding:12px;width:100%;background:#eee;border:none;border-radius:10px;font-weight:bold;margin-bottom:8px">Clear Cart</button><button onclick="closeCart()" style="padding:12px;width:100%;background:#111;color:white;border:none;border-radius:10px;font-weight:bold">Continue Shopping</button></div>
 <div id="zoom" onclick="this.style.display='none'"><span>✕</span><img id="zoomImg"></div>
 <script>
 const SHEET="https://docs.google.com/spreadsheets/d/1BqZzI7JOy7s6T0sXfimYutYac2NVC8faZzWGgkVrh-o/export?format=csv";
+function setImgSize(h,el){document.documentElement.style.setProperty('--imgH',h+'px');localStorage.setItem("pw_imgH",h);document.querySelectorAll(".sizebtn").forEach(b=>b.classList.remove("active"));if(el)el.classList.add("active");}
+let savedH=localStorage.getItem("pw_imgH");if(savedH){document.documentElement.style.setProperty('--imgH',savedH+'px');setTimeout(()=>{document.querySelectorAll(".sizebtn").forEach(b=>b.classList.remove("active"));if(savedH=="100")document.getElementById("btnSmall").classList.add("active");if(savedH=="140")document.getElementById("btnMed").classList.add("active");if(savedH=="220")document.getElementById("btnLarge").classList.add("active");},100);}
 function setTheme(main,dark){document.documentElement.style.setProperty('--main',main);document.documentElement.style.setProperty('--dark',dark);localStorage.setItem("pw_theme",main);}
 let savedTheme=localStorage.getItem("pw_theme");if(savedTheme)setTheme(savedTheme,'#111');
 function cap(s){s=(s||"").trim();return s? s.charAt(0).toUpperCase()+s.slice(1):s;}
