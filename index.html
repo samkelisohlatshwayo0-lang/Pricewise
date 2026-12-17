@@ -55,11 +55,12 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;ma
 #zoom span{position:absolute;top:15px;right:20px;color:white;font-size:35px;cursor:pointer}
 .save{color:var(--main);font-weight:bold;font-size:11px;background:#ffe6e6;padding:3px 7px;border-radius:10px;margin-left:4px}
 </style></head><body>
+<!-- === NEW: OFFLINE BAR === -->
+<div id="offlineBar" style="display:none;background:#111;color:white;text-align:center;padding:10px;font-weight:bold;font-size:14px;position:sticky;top:0;z-index:999">🔌📶 No Internet — Check your Data / WiFi!</div>
 <div class="header"><h1>🛒 PriceWise</h1><p>Shop smart. Save more.</p><p style="font-size:12px">All Areas • South Africa</p><button class="settingsBtn" onclick="openSettings()">⚙️</button></div>
 <div id="settingsView" onclick="if(event.target.id=='settingsView')closeSettings()"><div class="settingsBox"><h2>⚙️ Settings</h2><p style="color:#666;font-size:13px;margin:0">Make PriceWise yours!</p><h3 style="margin:18px 0 5px">🎨 App Colour</h3><p style="font-size:12px;color:#666;margin:0">Tap a colour to change theme</p><div class="themes"><button style="background:#e60000" onclick="setTheme('#e60000','#111')" title="Red"></button><button style="background:#007bff" onclick="setTheme('#007bff','#111')" title="Blue"></button><button style="background:#00a651" onclick="setTheme('#00a651','#111')" title="Green"></button><button style="background:#7b2ff7" onclick="setTheme('#7b2ff7','#111')" title="Purple"></button><button style="background:#ff6a00" onclick="setTheme('#ff6a00','#111')" title="Orange"></button><button style="background:#111" onclick="setTheme('#111','#111')" title="Black"></button></div><h3 style="margin:18px 0 5px">🔍 Display Size</h3><div class="displaySize"><button id="dsSmall" onclick="setDisplaySize(0.85,this)">Small</button><button id="dsMed" class="active" onclick="setDisplaySize(1,this)">Medium</button><button id="dsLarge" onclick="setDisplaySize(1.2,this)">Large</button></div><button class="closeSettings" onclick="closeSettings()">Done ✅</button></div></div>
 <div class="banner"><h2>🔥 THIS WEEK: SAVE BIG!</h2><p>Specials at Shoprite, Boxer & Spar — Updated Today!</p><button id="bannerBtn" onclick="toggleBannerSpecials()">View All Specials →</button></div>
 <div class="search"><input id="q" placeholder="Search product, shop, area..." oninput="render()">
-<!-- === NEW: AREA + SHOP side by side === -->
 <div class="filters"><select id="area" onchange="onAreaChange()"><option value="">All Areas</option></select><select id="shop" onchange="render()"><option value="">All Shops</option></select></div></div>
 <div class="cat" id="cats"></div>
 <div id="list">Loading...</div>
@@ -69,6 +70,21 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;ma
 <div id="toast" style="position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:12px 18px;border-radius:25px;font-weight:bold;font-size:14px;z-index:300;display:none;box-shadow:0 4px 15px rgba(0,0,0,.3);white-space:nowrap"></div>
 <script>
 const SHEET="https://docs.google.com/spreadsheets/d/1BqZzI7JOy7s6T0sXfimYutYac2NVC8faZzWGgkVrh-o/export?format=csv";
+// === NEW: OFFLINE / BROKEN CABLE ===
+function showOfflineScreen(){
+  document.getElementById("offlineBar").style.display="block";
+  document.getElementById("list").innerHTML="<div style='text-align:center;grid-column:1/-1;padding:30px;background:white;border-radius:20px;margin:10px'><div style='font-size:80px'>🔌😢</div><h2 style='margin:10px 0 5px'>No Internet Connection</h2><p style='color:#666;line-height:1.5'>Your cable is broken!<br>Check your Data / WiFi and try again.</p><button onclick='location.reload()' style='padding:13px 24px;background:#e60000;color:white;border:none;border-radius:20px;font-weight:bold;font-size:15px'>Try Again 🔄</button></div>";
+}
+function checkOffline(){
+  let bar=document.getElementById("offlineBar");
+  if(!navigator.onLine){
+    bar.style.display="block";
+    let list=document.getElementById("list");
+    if(list.innerHTML.includes("Loading...")||list.innerHTML.trim()==""){ showOfflineScreen(); }
+  } else { bar.style.display="none"; }
+}
+window.addEventListener("online",()=>{document.getElementById("offlineBar").style.display="none";location.reload();});
+window.addEventListener("offline",checkOffline);
 function openSettings(){document.getElementById("settingsView").style.display="flex";}
 function closeSettings(){document.getElementById("settingsView").style.display="none";}
 function setDisplaySize(scale,el){document.body.style.zoom=scale;localStorage.setItem("pw_display",scale);document.querySelectorAll(".displaySize button").forEach(b=>b.classList.remove("active"));if(el)el.classList.add("active");}
@@ -81,7 +97,6 @@ function zoom(src){if(!src) return;document.getElementById("zoomImg").src=src;do
 let data=[], selCat="All", cart=JSON.parse(localStorage.getItem("pw_cart")||"[]");
 let onlySpecial=false;
 function toggleBannerSpecials(){onlySpecial=!onlySpecial;let b=document.getElementById("bannerBtn");b.innerText=onlySpecial?"Show All Products →":"View All Specials →";b.classList.toggle("active",onlySpecial);render();}
-// === NEW: When Area changes, update Shop list ===
 function onAreaChange(){updateShopList();render();}
 function updateShopList(){let ar=document.getElementById("area").value;let shops=[...new Set(data.filter(x=>!ar||x.a==ar).map(x=>x.s))].filter(Boolean).sort();let cur=document.getElementById("shop").value;document.getElementById("shop").innerHTML='<option value="">All Shops'+(ar?' in '+ar:'')+'</option>'+shops.map(s=>'<option>'+s+'</option>').join("");if(shops.includes(cur))document.getElementById("shop").value=cur;}
 function saveCart(){localStorage.setItem("pw_cart",JSON.stringify(cart));updateBar();}
@@ -103,6 +118,7 @@ function parseCSV(text){
   if(cur!="" || row.length){row.push(cur); rows.push(row);}
   return rows;
 }
+checkOffline();
 fetch(SHEET).then(r=>r.text()).then(t=>{
   let all=parseCSV(t);
   let rows=all.slice(1);
@@ -113,7 +129,7 @@ fetch(SHEET).then(r=>r.text()).then(t=>{
   let cats=["All",...new Set(data.map(x=>x.cat))];
   document.getElementById("cats").innerHTML=cats.map(c=>`<button onclick="setCat('${c}',this)" class="${c=='All'?'active':''}">${c}</button>`).join("");
   render();updateBar();
-});
+}).catch(()=>{ showOfflineScreen(); });
 function setCat(c,el){selCat=c;document.querySelectorAll(".cat button").forEach(b=>b.classList.remove("active"));el.classList.add("active");render();}
 function render(){
   let q=document.getElementById("q").value.toLowerCase(), ar=document.getElementById("area").value, sh=document.getElementById("shop").value;
