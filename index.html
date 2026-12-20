@@ -132,7 +132,7 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;ma
 
 <div class="cartbar" id="cartbar"><span id="cartInfo">🛒 0 items • R 0.00</span><button onclick="openCart()">View Cart</button></div>
 
-<div id="cartView"><h2>🛒 Your Cart — Calculate Total</h2><p style="color:#666">Add items to see how much you will spend.</p><div id="cartList"></div><h3 id="cartTotal"></h3><button onclick="compareCart()" style="padding:14px;width:100%;background:#e60000;color:white;border:none;border-radius:12px;font-weight:bold;font-size:16px;margin:12px 0">🧠 Compare Prices — Smart Cart</button><div id="smartResults" style="margin-bottom:16px"></div><button onclick="clearCart()" style="padding:12px;width:100%;background:#eee;border:none;border-radius:10px;font-weight:bold;margin-bottom:8px">Clear Cart</button><button onclick="closeCart()" style="padding:12px;width:100%;background:#111;color:white;border:none;border-radius:10px;font-weight:bold">Continue Shopping</button></div>
+<div id="cartView"><h2>🛒 Your Cart — Calculate Total</h2><p style="color:#666">Add items to see how much you will spend.</p><div id="cartList"></div><h3 id="cartTotal"></h3><button onclick="clearCart()" style="padding:12px;width:100%;background:#eee;border:none;border-radius:10px;font-weight:bold;margin-bottom:8px">Clear Cart</button><button onclick="closeCart()" style="padding:12px;width:100%;background:#111;color:white;border:none;border-radius:10px;font-weight:bold">Continue Shopping</button></div>
 
 <div id="zoom" onclick="this.style.display='none'"><span>✕</span><img id="zoomImg"></div>
 
@@ -216,85 +216,6 @@ function del(i){cart.splice(i,1);saveCart();openCart();}
 
 function clearCart(){cart=[];saveCart();openCart();}
 
-// ===================================
-// PRICEWISE SMART CART
-// Compares the products already in the cart against the loaded listings.
-// Does not change or require any spreadsheet columns.
-// ===================================
-function smartPrice(value){
-  let raw=String(value==null?"":value).trim().replace(/R/gi,"").replace(/\s/g,"");
-  if(raw.includes(",") && !raw.includes(".")) raw=raw.replace(",",".");
-  else raw=raw.replace(/,/g,"");
-  const n=Number(raw.replace(/[^0-9.]/g,""));
-  return Number.isFinite(n)?n:NaN;
-}
-function smartEscape(value){
-  return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
-function compareCart(){
-  const results=document.getElementById("smartResults");
-  if(!cart.length){results.innerHTML="<div style='padding:12px;background:#fff3cd;border-radius:10px'>Your cart is empty. Add products first.</div>";return;}
-
-  const basket=[];
-  cart.forEach(item=>{
-    const name=String(item.p||"").trim();
-    const key=name.toLowerCase();
-    const qty=Math.max(1,Number(item.qty)||1);
-    const existing=basket.find(x=>x.key===key);
-    if(existing) existing.qty+=qty;
-    else basket.push({key,name,qty});
-  });
-
-  const checked=basket.map(item=>({
-    ...item,
-    options:data.filter(x=>String(x.p||"").trim().toLowerCase()===item.key)
-      .map(x=>({...x,smartCost:smartPrice(x.pr)}))
-      .filter(x=>Number.isFinite(x.smartCost)&&x.smartCost>0&&String(x.s||"").trim())
-  }));
-
-  const shops=[...new Set(data.map(x=>String(x.s||"").trim()).filter(Boolean))];
-  const complete=[];
-  shops.forEach(shop=>{
-    let total=0,ok=true;
-    checked.forEach(item=>{
-      const option=item.options.find(x=>String(x.s||"").trim()===shop);
-      if(!option) ok=false;
-      else total+=option.smartCost*item.qty;
-    });
-    if(ok) complete.push({shop,total});
-  });
-  complete.sort((a,b)=>a.total-b.total);
-
-  let mixedTotal=0;
-  const mixedShops=new Set();
-  const missing=[];
-  const mixedLines=[];
-  checked.forEach(item=>{
-    if(!item.options.length){missing.push(item.name);return;}
-    const cheapest=item.options.reduce((best,current)=>current.smartCost<best.smartCost?current:best);
-    const lineTotal=cheapest.smartCost*item.qty;
-    mixedTotal+=lineTotal;
-    mixedShops.add(String(cheapest.s||"").trim());
-    mixedLines.push({name:item.name,qty:item.qty,shop:cheapest.s,price:cheapest.smartCost,total:lineTotal});
-  });
-
-  let html="<div style='background:#111;color:white;padding:15px;border-radius:15px;margin-top:12px'><h2 style='margin:0 0 6px'>🧠 Smart Cart Results</h2><p style='font-size:12px;color:#ddd;margin-top:0'>Based on the product names and prices currently listed in PriceWise.</p>";
-  if(complete.length){
-    html+="<div style='background:#00a651;padding:13px;border-radius:11px;margin:12px 0'><b>🏆 CHEAPEST COMPLETE BASKET</b><div style='font-size:25px;font-weight:bold;margin:5px 0'>R "+complete[0].total.toFixed(2)+"</div><b>"+smartEscape(complete[0].shop)+"</b></div><h3>Compare complete baskets</h3>";
-    complete.forEach(entry=>{html+="<div style='background:white;color:#111;padding:11px;border-radius:9px;margin:7px 0;overflow:auto'><b>"+smartEscape(entry.shop)+"</b><b style='float:right;color:#e60000'>R "+entry.total.toFixed(2)+"</b></div>";});
-    if(complete.length>1){const highest=complete[complete.length-1];html+="<div style='background:#ffe6e6;color:#111;padding:12px;border-radius:10px;margin-top:10px'>💰 Difference between the cheapest and most expensive complete basket:<h2 style='color:#008a43;margin:5px 0'>R "+(highest.total-complete[0].total).toFixed(2)+"</h2></div>";}
-  }else{
-    html+="<div style='background:#fff3cd;color:#333;padding:12px;border-radius:10px;margin:10px 0'>⚠️ No single supermarket in the current listings has every item in this basket.</div>";
-  }
-  if(missing.length){html+="<div style='background:#fff3cd;color:#333;padding:12px;border-radius:10px;margin-top:12px'><b>Could not find a valid price for:</b><br>"+missing.map(name=>"• "+smartEscape(name)).join("<br>")+"</div>";}
-  if(mixedLines.length){
-    html+="<div style='background:#1769aa;padding:13px;border-radius:11px;margin-top:12px'><b>🛒 CHEAPEST PRODUCT-BY-PRODUCT COMBINATION</b><div style='font-size:25px;font-weight:bold;margin:5px 0'>R "+mixedTotal.toFixed(2)+"</div><div style='font-size:13px'>Stores involved: "+[...mixedShops].map(smartEscape).join(", ")+"</div><div style='font-size:11px;margin-top:6px'>This may require visiting more than one supermarket. Transport costs are not included.</div></div><h3>Where to buy each item</h3>";
-    mixedLines.forEach(line=>{html+="<div style='background:white;color:#111;padding:10px;border-radius:9px;margin:7px 0'><b>"+smartEscape(line.name)+" × "+line.qty+"</b><br><span style='font-size:12px'>"+smartEscape(line.shop)+" · R "+line.price.toFixed(2)+" each</span><b style='float:right;color:#e60000'>R "+line.total.toFixed(2)+"</b></div>";});
-  }
-  html+="<p style='font-size:11px;color:#ddd;margin-bottom:0'>Products are matched by exact product name. Different sizes should have different names. Prices depend on the accuracy and update date of the listings.</p></div>";
-  results.innerHTML=html;
-}
-
 function parseCSV(text){
 
   let rows=[], row=[], cur="", inQ=false;
@@ -325,4 +246,60 @@ fetch(SHEET).then(r=>r.text()).then(t=>{
 
   let rows=all.slice(1);
 
-  data=rows.map(c=>{r
+  data=rows.map(c=>{return {p:cap(c[0]),img:fixImg(c[1]),pr:(c[2]||"").trim(),s:cap(c[3]),a:cap(c[4]),w:(c[5]||"").trim().replace(/[^0-9]/g,""),cat:cap(c[6]||"General"),loc:(c[7]||"").trim(),desc:(c[8]||"").trim(),upd:(c[9]||"").trim(),spec:(c[10]||"").trim(),shopimg:fixImg(c[11]),perkg:(c[12]||"").trim(),orig:(c[13]||"").trim()}}).filter(x=>x.p);
+
+  let areas=[...new Set(data.map(x=>x.a))].filter(Boolean);
+
+  document.getElementById("area").innerHTML='<option value="">All Areas ('+data.length+')</option>'+areas.map(a=>'<option>'+a+'</option>').join("");
+
+  updateShopList();
+
+  let cats=["All",...new Set(data.map(x=>x.cat))];
+
+  document.getElementById("cats").innerHTML=cats.map(c=>`<button onclick="setCat('${c}',this)" class="${c=='All'?'active':''}">${c}</button>`).join("");
+
+  render();updateBar();
+
+}).catch(()=>{ showOfflineScreen(); });
+
+function setCat(c,el){selCat=c;document.querySelectorAll(".cat button").forEach(b=>b.classList.remove("active"));el.classList.add("active");render();}
+
+function render(){
+
+  let q=document.getElementById("q").value.toLowerCase(), ar=document.getElementById("area").value, sh=document.getElementById("shop").value;
+
+  let f=data.filter(x=>(!ar||x.a==ar)&&(!sh||x.s==sh)&&(selCat=="All"||x.cat==selCat)&&(x.p+x.s+x.a+x.cat).toLowerCase().includes(q));
+
+  if(onlySpecial) f=f.filter(x=>x.spec||x.orig);
+
+  document.getElementById("list").innerHTML=f.length?f.map(x=>{let idx=data.indexOf(x);let save=x.orig&&parseFloat(x.orig)>parseFloat(x.pr)?(parseFloat(x.orig)-parseFloat(x.pr)).toFixed(2):"";return `
+
+  <div class="card">${x.spec||x.orig?`<div class="badge">SPECIAL</div>`:""}${x.img?`<img class="main" src="${x.img}" onclick="zoom('${x.img}')" onerror="this.style.display='none'">`:`<div style="height:120px;background:#ffe6e6;color:#e60000;display:flex;align-items:center;justify-content:center;font-size:45px">🛒</div>`}
+
+  <div class="info"><div style="font-size:11px;color:#888">${x.cat} • ${x.a}</div>
+
+  <b style="font-size:15px;line-height:1.2">${x.p}</b><div style="font-size:12px;color:#555">${x.desc||""}</div>
+
+  <div class="price">${x.orig?`<span class="oldprice">R ${x.orig}</span>`:""}R ${x.pr} ${save?`<span class="save">SAVE R ${save}</span>`:""} ${x.perkg?`<div class="per">R${x.perkg} / kg</div>`:""}</div>
+
+  <div class="shoprow">${x.shopimg?`<img src="${x.shopimg}" onclick="zoom('${x.shopimg}')" onerror="this.style.display='none'">`:"<div style='width:45px;height:45px;border-radius:10px;background:#111;color:white;display:flex;align-items:center;justify-content:center;font-size:20px'>🛒</div>"}<div style="min-width:0"><b style="font-size:13px">${x.s}</b><br><span style="font-size:11px;color:#666">${x.loc||x.a}</span></div></div>
+
+  <button class="add" onclick="addCart(${idx})">+ Add — R ${x.pr}</button>
+
+  </div></div>`}).join(""):"<p style='text-align:center;grid-column:1/-1'>No products found for this shop</p>";
+
+}
+
+</script>
+
+<script>
+
+if ('serviceWorker' in navigator) {
+
+  navigator.serviceWorker.register('sw.js');
+
+}
+
+</script>
+
+</body></html>
